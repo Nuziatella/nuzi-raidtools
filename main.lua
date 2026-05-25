@@ -43,7 +43,7 @@ local ListManager = modules.list_manager
 local addon = Shared ~= nil and Shared.ADDON or {
     name = "Nuzi Raidtools",
     author = "Nuzi",
-    version = "2.0.22",
+    version = "2.0.23",
     desc = "Raid recruitment, auto roles, and lead handoff"
 }
 

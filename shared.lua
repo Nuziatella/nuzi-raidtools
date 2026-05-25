@@ -41,7 +41,7 @@ Shared.logger = logger
 Shared.ADDON = {
     name = "Nuzi Raidtools",
     author = "Nuzi",
-    version = "2.0.22",
+    version = "2.0.23",
     desc = "Raid recruitment, auto roles, and lead handoff"
 }
 
@@ -174,6 +174,7 @@ Shared.state = {
     invite_cooldown_by_name = {},
     login_invite_queue = {},
     recruit_message = "",
+    sidecar_save_empty = {},
     raid_manager = nil,
     raid_manager_original_width = nil,
     raid_manager_original_height = nil,
@@ -586,6 +587,7 @@ local function createSidecarStore(path, legacyPath, defaults, label, normalize)
         read_mode = "serialized_then_flat",
         write_mode = "serialized_then_flat",
         read_raw_text_fallback = true,
+        bootstrap_if_missing = false,
         normalize = normalize
     })
 end
@@ -663,6 +665,33 @@ local function buildSettingsPayload(settings)
     }
 end
 
+local function sidecarCanSaveEmpty(meta)
+    return type(meta) == "table" and (meta.source_path ~= nil or meta.migrated == true)
+end
+
+local function setSidecarCanSaveEmpty(key, meta)
+    if type(Shared.state.sidecar_save_empty) ~= "table" then
+        Shared.state.sidecar_save_empty = {}
+    end
+    Shared.state.sidecar_save_empty[key] = sidecarCanSaveEmpty(meta)
+end
+
+local function saveSidecar(store, key, settings, fallbackPath)
+    if Shared.TableHasEntries(settings)
+        or (type(Shared.state.sidecar_save_empty) == "table" and Shared.state.sidecar_save_empty[key] == true) then
+        local ok = store:Save()
+        if not ok and type(fallbackPath) == "string" and fallbackPath ~= "" then
+            local fallbackOk = Settings.WriteTable(fallbackPath, settings, "serialized_then_flat")
+            ok = fallbackOk and true or false
+        end
+        if ok and type(Shared.state.sidecar_save_empty) == "table" then
+            Shared.state.sidecar_save_empty[key] = true
+        end
+        return ok
+    end
+    return true
+end
+
 function Shared.SaveSettings()
     if Shared.state.settings == nil then
         return
@@ -678,9 +707,24 @@ function Shared.SaveSettings()
     BlacklistStore.settings = Shared.state.settings.blacklist
     GiveLeadWhitelistStore.settings = Shared.state.settings.give_lead_whitelist
 
-    local whitelistsOk = WhitelistStore:Save()
-    local blacklistOk = BlacklistStore:Save()
-    local giveLeadWhitelistOk = GiveLeadWhitelistStore:Save()
+    local whitelistsOk = saveSidecar(
+        WhitelistStore,
+        "whitelists",
+        WhitelistStore.settings,
+        Shared.CONSTANTS.LEGACY_WHITELISTS_PATH
+    )
+    local blacklistOk = saveSidecar(
+        BlacklistStore,
+        "blacklist",
+        BlacklistStore.settings,
+        Shared.CONSTANTS.LEGACY_BLACKLIST_PATH
+    )
+    local giveLeadWhitelistOk = saveSidecar(
+        GiveLeadWhitelistStore,
+        "give_lead_whitelist",
+        GiveLeadWhitelistStore.settings,
+        Shared.CONSTANTS.LEGACY_GIVE_LEAD_WHITELIST_PATH
+    )
     local mainOk = MainStore:Save()
 
     if type(saveCallback) == "function" then
@@ -697,6 +741,9 @@ function Shared.GetSettings()
         local whitelists, whitelistsMeta = WhitelistStore:Ensure()
         local blacklist, blacklistMeta = BlacklistStore:Ensure()
         local giveLeadWhitelist, giveLeadWhitelistMeta = GiveLeadWhitelistStore:Ensure()
+        setSidecarCanSaveEmpty("whitelists", whitelistsMeta)
+        setSidecarCanSaveEmpty("blacklist", blacklistMeta)
+        setSidecarCanSaveEmpty("give_lead_whitelist", giveLeadWhitelistMeta)
 
         Shared.state.settings = Shared.DeepCopy(mainSettings or {})
         Shared.EnsureDefaults(Shared.state.settings, Shared.DEFAULT_SETTINGS)
