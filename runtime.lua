@@ -535,22 +535,40 @@ local function readUnitName(unitToken, unitId, info, infoById)
     return ""
 end
 
-local function readUnitClassName(unitToken, info, infoById)
-    local className = ""
-    if api.Ability ~= nil and api.Ability.GetUnitClassName ~= nil then
-        local ok, value = pcall(function()
-            return api.Ability:GetUnitClassName(unitToken)
-        end)
-        value = trimText(value)
-        if ok and value ~= "" then
-            return value
-        end
+local function readClassNameFromInfo(info)
+    local classInfo = type(info) == "table" and info.class or nil
+    if type(classInfo) ~= "table" or api.Ability == nil or api.Ability.GetClassNameFromSkillsetIds == nil then
+        return ""
     end
-    className = trimText(
+    local skillset1 = tonumber(classInfo["1"] or classInfo[1])
+    local skillset2 = tonumber(classInfo["2"] or classInfo[2])
+    local skillset3 = tonumber(classInfo["3"] or classInfo[3])
+    if skillset1 == nil or skillset2 == nil or skillset3 == nil then
+        return ""
+    end
+    local ok, value = pcall(function()
+        return api.Ability:GetClassNameFromSkillsetIds(skillset1, skillset2, skillset3)
+    end)
+    if ok then
+        return trimText(value)
+    end
+    return ""
+end
+
+local function readUnitClassName(unitToken, info, infoById)
+    local className = trimText(
         (type(info) == "table" and (info.className or info.class_name or info.unitClass or info.unit_class or info.jobName or info.job_name))
         or (type(infoById) == "table" and (infoById.className or infoById.class_name or infoById.unitClass or infoById.unit_class or infoById.jobName or infoById.job_name))
         or ""
     )
+    if className ~= "" then
+        return className
+    end
+    className = readClassNameFromInfo(info)
+    if className ~= "" then
+        return className
+    end
+    className = readClassNameFromInfo(infoById)
     if className ~= "" then
         return className
     end

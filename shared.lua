@@ -41,7 +41,7 @@ Shared.logger = logger
 Shared.ADDON = {
     name = "Nuzi Raidtools",
     author = "Nuzi",
-    version = "2.0.23",
+    version = "2.0.25",
     desc = "Raid recruitment, auto roles, and lead handoff"
 }
 
@@ -84,6 +84,7 @@ Shared.LOGIN_ANNOUNCEMENT_PATTERNS = {
 }
 
 Shared.DEFAULT_SETTINGS = {
+    enabled = true,
     char_roles = {},
     last_auto_role_selection = false,
     active_whitelist = "Select Whitelist",
@@ -634,6 +635,7 @@ local function buildSettingsPayload(settings)
         lastAutoRoleSelection = false
     end
     return {
+        enabled = settings.enabled ~= false,
         char_roles = Shared.DeepCopy(settings.char_roles or {}),
         last_auto_role_selection = lastAutoRoleSelection,
         active_whitelist = tostring(settings.active_whitelist or "Select Whitelist"),
