@@ -1284,6 +1284,45 @@ function Runtime.HandleLeadSniffing(channel, speakerName, message)
     return false
 end
 
+-- The recruit message may hold several phrases separated by commas, e.g.
+-- "x candy, x d, x ds"; any one of them invites. Matching ignores case. The
+-- list is rebuilt only when the message text changes, not on every chat line.
+local recruitPhraseCache = { raw = nil, list = {} }
+
+local function getRecruitPhrases()
+    local raw = tostring(State.recruit_message or "")
+    if recruitPhraseCache.raw ~= raw then
+        local list = {}
+        for part in string.gmatch(raw, "[^,]+") do
+            local phrase = string.lower(trimText(part))
+            if phrase ~= "" then
+                list[#list + 1] = phrase
+            end
+        end
+        recruitPhraseCache.raw = raw
+        recruitPhraseCache.list = list
+    end
+    return recruitPhraseCache.list
+end
+
+local function matchesAnyRecruitPhrase(message, filterSelection)
+    -- case does not matter: "X GR" matches "x gr"
+    local text = string.lower(trimText(message))
+    if text == "" then
+        return false
+    end
+    for _, phrase in ipairs(getRecruitPhrases()) do
+        if filterSelection == 1 and text == phrase then
+            return true
+        elseif filterSelection == 2 and string.find(text, phrase, 1, true) ~= nil then
+            return true
+        elseif filterSelection == 3 and string.sub(text, 1, #phrase) == phrase then
+            return true
+        end
+    end
+    return false
+end
+
 function Runtime.HandleRecruitMessage(channelId, speakerName, message)
     local settings = getSettings()
     if (type(speakerName) ~= "string" or speakerName == "" or State.recruit_message == "")
@@ -1304,14 +1343,7 @@ function Runtime.HandleRecruitMessage(channelId, speakerName, message)
 
     local matchesRecruitMessage = false
     if State.recruit_message ~= "" then
-        local filterSelection = tonumber(settings.filter_selection) or 1
-        if filterSelection == 1 and message == State.recruit_message then
-            matchesRecruitMessage = true
-        elseif filterSelection == 2 and string.find(message, State.recruit_message, 1, true) ~= nil then
-            matchesRecruitMessage = true
-        elseif filterSelection == 3 and string.sub(message, 1, #State.recruit_message) == State.recruit_message then
-            matchesRecruitMessage = true
-        end
+        matchesRecruitMessage = matchesAnyRecruitPhrase(message, tonumber(settings.filter_selection) or 1)
     end
 
     if not doesChatScopeMatch(settings, channelId) then
