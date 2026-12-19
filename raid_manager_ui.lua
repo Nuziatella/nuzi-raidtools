@@ -142,6 +142,10 @@ end
 
 local function safeShow(widget, visible)
     if widget ~= nil and widget.Show ~= nil then
+        if not visible and Utils ~= nil and Utils.ClearEditFocus ~= nil
+            and widget.IsVisible ~= nil and widget:IsVisible() then
+            Utils.ClearEditFocus()
+        end
         widget:Show(visible and true or false)
     end
 end
@@ -165,6 +169,9 @@ end
 
 local function safeEnable(widget, enabled)
     if widget ~= nil and widget.Enable ~= nil then
+        if not enabled and widget.ClearFocus ~= nil then
+            pcall(widget.ClearFocus, widget)
+        end
         widget:Enable(enabled and true or false)
     end
 end

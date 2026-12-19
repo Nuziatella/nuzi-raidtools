@@ -644,6 +644,9 @@ function ListManager.Init(settings, callbacks)
     local closeButton = Utils.CreateButton(header or canvas, "nuziRaidtoolsListManagerClose", "X", 28, 22)
     closeButton:AddAnchor("TOPRIGHT", header or canvas, -10, 1)
     closeButton:SetHandler("OnClick", function()
+        if Utils.ClearEditFocus ~= nil then
+            Utils.ClearEditFocus()
+        end
         canvas:Show(false)
     end)
 

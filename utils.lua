@@ -91,11 +91,26 @@ function Utils.CreateLabel(parent, id, text, fontSize, align, r, g, b, a)
     return label
 end
 
+-- Every edit box is remembered so its keyboard focus can be dropped before a
+-- window holding it is hidden or the box is disabled. Hiding a window while one
+-- of its edit boxes has the cursor hung the 64-bit client (archeage.exe stopped
+-- responding after editing the recruit phrase and closing the window with X).
+local editBoxes = {}
+
+function Utils.ClearEditFocus()
+    for _, edit in ipairs(editBoxes) do
+        if edit.ClearFocus ~= nil then
+            pcall(edit.ClearFocus, edit)
+        end
+    end
+end
+
 function Utils.CreateEditBox(parent, id, guideText, width, height, maxLen)
     local edit = W_CTRL.CreateEdit(id, parent)
     if edit == nil then
         return nil
     end
+    editBoxes[#editBoxes + 1] = edit
     if width ~= nil and height ~= nil and edit.SetExtent ~= nil then
         edit:SetExtent(width, height)
     end
