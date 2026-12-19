@@ -2471,7 +2471,7 @@ local function buildAttachedRaidManagerSettings(raidManager, settings)
         end)
         State.widgets.recruit_button = recruitButton
 
-        local recruitTextfield = Utils.CreateEditBox(autoInviteCard, "nuziRaidtoolsRecruitText", "Recruit message", cardWidth - 28, 30, 64)
+        local recruitTextfield = Utils.CreateEditBox(autoInviteCard, "nuziRaidtoolsRecruitText", "Recruit phrases: x a, x b", cardWidth - 28, 30, 256)
         recruitTextfield:AddAnchor("TOPLEFT", autoInviteCard, 14, 108)
         recruitTextfield:Show(true)
         recruitTextfield:SetText(tostring(settings.last_recruit_message or ""))
